@@ -393,6 +393,20 @@ namespace DG.Tweening.Core
                 if (Debugger.logPriority >= 1) Debugger.LogWarning(string.Format("SetTweensCapacity({0},{1}): Sequences capacity must be less or equal than Tweeners capacity ► changed to ({2},{1})", prevT, sequencesCapacity, tweenersCapacity));
             }
 
+            // Keep the bounds and counts in sync when shrinking truncates the Tweener pool.
+            if (tweenersCapacity <= _maxPooledTweenerId) {
+                int retained = 0;
+                _minPooledTweenerId = _maxPooledTweenerId = -1;
+                for (int i = 0; i < tweenersCapacity; ++i) {
+                    if (_pooledTweeners[i] == null) continue;
+                    if (retained == 0) _minPooledTweenerId = i;
+                    _maxPooledTweenerId = i;
+                    retained++;
+                }
+                totTweeners -= totPooledTweeners - retained;
+                totPooledTweeners = retained;
+            }
+
             maxActive = tweenersCapacity + sequencesCapacity;
             maxTweeners = tweenersCapacity;
             maxSequences = sequencesCapacity;
